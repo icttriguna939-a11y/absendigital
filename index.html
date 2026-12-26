@@ -469,6 +469,9 @@
             <div class="card-head"><div><h3>Perangkat Layar Monitor</h3><p class="muted small">Komputer gerbang yang menjalankan halaman Layar Monitor Siswa</p></div>
               <button class="btn btn-primary" onclick="bukaMonitor()"><span class="ms">open_in_new</span> Buka di perangkat ini</button></div>
             <div class="info-strip"><span class="ms">info</span><div class="grow">Di komputer gerbang lain, buka <b class="mono" id="pgLinkMonitor">…/monitor.html</b> lalu aktifkan dengan username &amp; password Guru Piket/Admin. Layar tetap berjalan walaupun akun itu logout. Cabut perangkat yang hilang atau tidak dipakai lagi.</div></div>
+            <div class="row between gap wrap mt"><label class="switch-field"><input type="checkbox" id="pgKartuCetak"><i></i><span>Terima kartu cetak di layar monitor</span></label>
+              <button class="btn btn-outline sm" onclick="simpanPengaturan()"><span class="ms">save</span> Simpan</button></div>
+            <p class="small muted">Bila mati, kartu cetak hanya diterima di Stasiun Scan yang dijaga guru. QR di HP siswa selalu diterima karena berganti tiap 30 detik; kartu cetak bisa difoto dan dipakai orang lain.</p>
             <div class="table-wrap mt"><table class="table"><thead><tr><th>Nama perangkat</th><th>Diaktifkan oleh</th><th>Dibuat</th><th>Terakhir aktif</th><th>Status</th><th></th></tr></thead><tbody id="pgKiosk"></tbody></table></div>
           </div>
         </div>

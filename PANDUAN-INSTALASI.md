@@ -240,6 +240,8 @@ Tautan untuk siswa: alamat situs Anda ditambah `/?app=siswa`, mis. `https://abse
 ## Lampiran — Kartu digital, scan kamera & verifikasi wajah
 
 - **Siswa:** Portal Siswa → **Tampilkan Kartu Saya**. Tetap bisa dibuka dari halaman login walaupun sesi habis atau tidak ada sinyal. Menekan **Keluar** menghapusnya dari HP.
+- **QR di HP berganti tiap 30 detik**, jadi screenshot tidak bisa dititipkan ke teman (berlaku paling lama sekitar 1 menit). QR tetap berganti tanpa internet. Setelah ganti password, buka beranda sekali saat ada internet.
+- **Kartu cetak** hanya diterima di Stasiun Scan. Untuk menerimanya juga di layar monitor: **Pengaturan → Perangkat Monitor → Terima kartu cetak di layar monitor → Simpan**.
 - **Interactive Flat Panel:** Layar Monitor → ikon pengaturan kanan bawah → **Scan pakai kamera**. Kamera hidup lagi otomatis saat halaman dimuat ulang.
 - **HP guru (cadangan):** masuk sebagai Guru Piket → Stasiun Scan → **Scan pakai kamera**.
 

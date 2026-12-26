@@ -256,7 +256,7 @@
   let lambat = null;
   function tampilProses(kode) {
     $('monPrompt').classList.add('proses');
-    $('monPromptText').textContent = 'Memproses kartu ' + kode + '…';
+    $('monPromptText').textContent = 'Memproses kartu ' + kodeTampil(kode) + '…';
     if (!$('monCard').hidden) $('monInfo').textContent = 'Memproses kartu berikutnya…';
     clearTimeout(lambat);
     lambat = setTimeout(() => { $('monPromptText').textContent = 'Server sedang lambat, mohon tunggu sebentar…'; }, 8000);
@@ -293,6 +293,7 @@
       $('monStatus').className = 'mon-status error';
       $('monStatus').innerHTML = '<span class="ms">support_agent</span> Silakan hubungi guru piket';
       $('monInfo').textContent = 'Scan ditolak';
+      if (err.data && err.data.kode === 'QR_BASI') $('monStatus').innerHTML = '<span class="ms">refresh</span> Bukan screenshot. Perlu internet bila password baru diganti';
       if (err.data && /^WAJAH_/.test(err.data.kode)) $('monStatus').innerHTML = '<span class="ms">qr_code_2</span> Tunjukkan kartu ke kamera';
       if (err.data && err.data.tes) { // hari libur / mode uji: hasil pembacaan saja
         $('monitor').classList.remove('err');

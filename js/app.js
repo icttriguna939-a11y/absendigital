@@ -535,9 +535,9 @@ function prosesScan(kode, perangkat, modeKhusus) {
   const mode = modeKhusus || S.scan.mode;
   kabariMonitor({ proses: kode });
   // Tampilkan tanda "sedang diproses" SEKETIKA, walaupun masih ada scan sebelumnya di antrean
-  $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kode)}</b>…</p></div>`;
+  $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kodeTampil(kode))}</b>…</p></div>`;
   S.scan.antrean = S.scan.antrean.then(() => {
-    $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kode)}</b>…</p></div>`;
+    $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kodeTampil(kode))}</b>…</p></div>`;
     return call('apiScan', S.token, kode, mode, perangkat)
       .then((d) => { bunyi(true); tampilHasilScan(d, null); if (d.statistik) renderStatScan(d.statistik); kabariMonitor({ hasil: d }); })
       .catch((err) => { bunyi(false); tampilHasilScan(null, err, kode); kabariMonitor({ gagal: { message: err.message, data: err.data || {} } }); });
@@ -571,7 +571,7 @@ function tampilHasilScan(d, err, kode) {
   if (err) {
     const info = err.data && err.data.siswa;
     $('scHasil').innerHTML = `<div class="result">
-      <div class="result-head">${err.data && err.data.tes ? '<span class="pill pill-izin"><span class="ms" style="font-size:16px">science</span> TES</span>' : '<span class="pill pill-alpa"><span class="ms" style="font-size:16px">cancel</span> VERIFIKASI GAGAL</span>'}<span class="small muted mono">${esc(kode || '')}</span></div>
+      <div class="result-head">${err.data && err.data.tes ? '<span class="pill pill-izin"><span class="ms" style="font-size:16px">science</span> TES</span>' : '<span class="pill pill-alpa"><span class="ms" style="font-size:16px">cancel</span> VERIFIKASI GAGAL</span>'}<span class="small muted mono">${esc(kodeTampil(kode))}</span></div>
       ${info ? hasilOrang(info, !err.data.tes) : ''}
       <div class="result-box ${err.data && err.data.tes ? '' : 'err'}"><div class="eyebrow">PESAN SISTEM</div><div class="big txt">${esc(err.message)}</div>
       <p class="small mt">${err.data && err.data.kode === 'TIDAK_DIKENAL' ? 'Pastikan kartu milik siswa SMA Triguna 1956. Gunakan "Catat manual" bila kartu rusak.' : 'Silakan hubungi guru piket.'}</p></div></div>`;
@@ -1242,6 +1242,7 @@ function muatPengaturan() {
       };
     });
     $('pgNotifAktif').checked = p.notifAktif === 'ya';
+    $('pgKartuCetak').checked = p.kartuCetakMonitor === 'ya';
     $('pgWajahMode').value = p.wajahMode || 'mati'; $('pgWajahKetat').value = p.wajahKetat || 'normal';
     $('pgWajahJumlah').textContent = p.wajahJumlah || 0;
     $('pgJamNotif').value = p.jamNotif;
@@ -1275,7 +1276,7 @@ function simpanPengaturan() {
     namaAplikasi: $('pgNamaAplikasi').value.trim() || 'Absen Digital', namaSekolah: $('pgNamaSekolah').value.trim() || 'SMA Triguna 1956 Jakarta',
     jamMasukMulai: $('pgJamMasukMulai').value, batasTepat: $('pgBatasTepat').value, jamPulangMulai: $('pgJamPulangMulai').value, jamPulangSelesai: $('pgJamPulangSelesai').value,
     hariSekolah: hari.join(','), notifAktif: $('pgNotifAktif').checked ? 'ya' : 'tidak', jamNotif: $('pgJamNotif').value,
-    mulaiPakai: $('pgMulai').value, wajahMode: $('pgWajahMode').value, wajahKetat: $('pgWajahKetat').value
+    mulaiPakai: $('pgMulai').value, kartuCetakMonitor: $('pgKartuCetak').checked ? 'ya' : 'tidak', wajahMode: $('pgWajahMode').value, wajahKetat: $('pgWajahKetat').value
   };
   call('apiSimpanPengaturan', S.token, obj).then(() => {
     toast('sukses', 'Pengaturan disimpan', 'Jadwal notifikasi diperbarui.');
@@ -1377,7 +1378,7 @@ function bukaUbahSandi() {
     sibuk($('usSimpanSandi'), true);
     call('apiUbahSandi', S.token, $('usLama').value, $('usBaru').value).then(() => {
       tutupModal(); toast('sukses', 'Kata sandi diubah');
-      if (S.sesi.tipe === 'siswa') { S.sesi.sandiAwal = false; $('psSandiAwal').hidden = true; }
+      if (S.sesi.tipe === 'siswa') { S.sesi.sandiAwal = false; $('psSandiAwal').hidden = true; muatBeranda(); /* kartu di HP ikut diperbarui */ }
     }).catch((e) => { sibuk($('usSimpanSandi'), false); gagal(e); });
   };
 }

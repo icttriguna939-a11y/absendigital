@@ -166,12 +166,15 @@ terapkanBrand(brandBaca());
 /* ============================================================
  * PEMINDAI BARCODE USB — dipakai Stasiun Scan & Layar Monitor
  * Pemindai bekerja seperti keyboard. Kode diproses bila SALAH SATU terpenuhi:
- *  1. isi kolom sudah membentuk kode kartu lengkap (TRG- + 8 huruf/angka) → langsung,
+ *  1. isi kolom sudah membentuk kode kartu lengkap (TRG-… atau QR berganti Q-…) → langsung,
  *     tidak peduli kecepatan pemindai atau ada/tidaknya Enter;
  *  2. pemindai mengirim Enter atau Tab;
  *  3. ketikan berhenti 0,6 detik dan isinya cukup panjang (kode format lain).
  * ============================================================ */
-const POLA_KODE_KARTU = /^TRG-[A-Z0-9]{8}$/i;
+const POLA_KODE_KARTU = /^(TRG-[A-Z0-9]{8}|Q-[0-9.\-]+-[A-Z2-9]{7})$/i; // kartu cetak | QR berganti di HP siswa
+
+/** Teks kode untuk ditampilkan: bagian QR yang berganti tidak ikut ditulis di layar. */
+function kodeTampil(kode) { return String(kode || '').replace(/^Q-([0-9.\-]+)-[A-Z2-9]{7}$/i, 'NIS $1'); }
 
 function pasangPemindai(input, onKode) {
   let jeda = null;

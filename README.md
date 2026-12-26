@@ -18,7 +18,7 @@ css/style.css     tampilan (token desain Triguna: biru #1D4ED8, emas #F5B301)
 js/config.js      alamat API
 js/api.js         fetch ke Apps Script (POST text/plain)
 js/app.js         logika halaman
-js/kartu.js       kartu presensi digital siswa (QR + barcode)
+js/kartu.js       kartu presensi digital siswa (QR berganti tiap 30 detik)
 js/kamera.js      scan barcode lewat kamera
 js/wajah.js       absen dengan wajah (rekam & kenali)
 vendor/           zxing-wasm, face-api, qrcode-generator (lisensi MIT)

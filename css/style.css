@@ -694,12 +694,11 @@ select { padding-right: 30px; appearance: none; background-image: url("data:imag
 .kd-data b { font-size: clamp(17px, 5.2vw, 22px); line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .kd-data span { font-size: 13.5px; opacity: .85; }
 .kd-data em { font-style: normal; font-weight: 800; font-size: 12.5px; background: #F5B301; color: #1E293B; border-radius: 99px; padding: 3px 11px; }
-.kd-qr { background: #fff; border-radius: 22px; width: min(100%, calc(100vh - 372px), 448px); width: min(100%, calc(100dvh - 372px), 448px); min-width: 210px; aspect-ratio: 1; margin: 0 auto; box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+.kd-qr { background: #fff; border-radius: 22px; width: min(100%, calc(100vh - 334px), 448px); width: min(100%, calc(100dvh - 334px), 448px); min-width: 210px; aspect-ratio: 1; margin: 0 auto; box-shadow: 0 14px 40px rgba(0,0,0,.35); }
 .kd-qr svg { width: 100%; height: 100%; display: block; }
-.kd-garis { background: #fff; color: #0F172A; border-radius: 16px; padding: 11px 22px 7px; text-align: center; }
-.kd-garis svg { width: 100%; height: 50px; display: block; shape-rendering: crispEdges; }
-.kd-garis.kosong svg { display: none; }
-.kd-garis b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; letter-spacing: .16em; }
+.kd-ganti { text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kd-bar { height: 7px; border-radius: 9px; background: rgba(255,255,255,.2); overflow: hidden; margin-bottom: 7px; }
+.kd-bar i { display: block; height: 100%; border-radius: 9px; background: #F5B301; transition: width 1s linear; }
 .kd-bawah { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .kd-titik { width: 9px; height: 9px; border-radius: 50%; background: #4ADE80; animation: kdKedip 1s infinite alternate; }
 @keyframes kdKedip { to { opacity: .25; } }

@@ -2,9 +2,9 @@
  * ============================================================
  * ABSEN DIGITAL — js/kartu.js
  * Kartu presensi digital siswa, satu layar penuh di HP.
- *  - QR besar: dibaca kamera Interactive Flat Panel / HP guru dari jarak lebih jauh.
- *  - Barcode garis di bawahnya: untuk pemindai USB.
- * Isi keduanya sama dengan kartu cetak (TRG-XXXXXXXX).
+ *  - QR berganti tiap 30 detik, dihitung di HP (tanpa internet) dari rahasia milik siswa.
+ *    Screenshot atau foto layar cepat tidak berlaku, jadi kartu tidak bisa dititipkan.
+ *  - Kode tetap (TRG-…) tidak pernah ditampilkan di sini; kode itu hanya ada di kartu cetak.
  * Kartu disimpan di HP siswa setelah login, sehingga tetap bisa ditampilkan di gerbang
  * walaupun sesi berakhir atau tidak ada sinyal. Dihapus saat siswa menekan Keluar.
  * ============================================================
@@ -19,20 +19,43 @@
       <button type="button" class="kd-tutup" id="kartuTutup" aria-label="Tutup">✕</button></div>
     <div class="kd-orang"><div class="kd-foto" id="kdFoto"></div><div class="kd-data"><b id="kartuNama"></b><span id="kartuInfo"></span><em id="kdKelas"></em></div></div>
     <div class="kd-qr"><svg id="kartuQr" shape-rendering="crispEdges"></svg></div>
-    <div class="kd-garis"><svg id="kartuKode" preserveAspectRatio="none"></svg><b id="kartuTeks"></b></div>
+    <div class="kd-ganti"><div class="kd-bar"><i id="kdBar"></i></div><span id="kdGanti"></span></div>
     <div class="kd-bawah"><i class="kd-titik"></i><span id="kartuJam"></span></div></div>`;
   document.body.appendChild(layar);
-  let kunciLayar = null, jam = null;
+  let kunciLayar = null, jam = null, langkahKini = 0, ganti = 0;
 
-  function data() { try { return JSON.parse(simpan.get(KUNCI, 'null')); } catch (e) { return null; } }
+  /** Kartu tersimpan di HP ini. Kartu dari versi lama (kode tetap) diabaikan sampai siswa login lagi. */
+  function data() { try { const k = JSON.parse(simpan.get(KUNCI, 'null')); return k && k.rahasia ? k : null; } catch (e) { return null; } }
 
   window.simpanKartu = function (p) { // dipanggil saat beranda siswa dimuat
-    if (p && p.kode) {
+    if (p && p.qr) {
       const lama = data();
-      simpan.set(KUNCI, JSON.stringify({ nama: p.nama, nis: p.nis, kelas: p.kelas, kode: p.kode, foto: p.foto || '', gambar: p.foto && lama && lama.kode === p.kode ? lama.gambar || '' : '' }));
+      simpan.set(KUNCI, JSON.stringify({ nama: p.nama, nis: p.qr.nis, kelas: p.kelas, rahasia: p.qr.rahasia, detik: p.qr.detik,
+        selisih: p.qr.serverMs - Date.now(), // jam HP yang meleset ikut dikoreksi
+        foto: p.foto || '', gambar: p.foto && lama && lama.nis === p.qr.nis ? lama.gambar || '' : '' }));
+      if (!layar.hidden) { langkahKini = 0; perbaruiQr(); }
     }
     aturTombol();
   };
+
+  /** Sama dengan kodeQr_ di Kode.gs. */
+  async function kodeQr(rahasia, langkah) {
+    const huruf = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', t = new TextEncoder();
+    const kunci = await crypto.subtle.importKey('raw', t.encode(rahasia), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const h = new Uint8Array(await crypto.subtle.sign('HMAC', kunci, t.encode(String(langkah))));
+    return Array.from(h.slice(0, 7)).map((b) => huruf[b % 32]).join('');
+  }
+  async function perbaruiQr() {
+    const k = data();
+    if (!k) return;
+    const detik = (Date.now() + (k.selisih || 0)) / 1000, langkah = Math.floor(detik / k.detik), sisa = k.detik - (detik % k.detik);
+    $('kdBar').style.width = (sisa / k.detik) * 100 + '%';
+    $('kdGanti').textContent = `QR berganti dalam ${Math.ceil(sisa)} detik`;
+    if (langkah === langkahKini) return;
+    langkahKini = langkah;
+    const saya = ++ganti, kode = await kodeQr(k.rahasia, langkah);
+    if (saya === ganti) gambarQr($('kartuQr'), `Q-${k.nis}-${kode}`);
+  }
 
   // Dipakai juga oleh kartu cetak (js/app.js)
   window.gambarQr = function (svg, kode) {
@@ -67,19 +90,12 @@
     $('kdKelas').textContent = k.kelas;
     $('kdFoto').style.backgroundImage = k.gambar ? `url('${k.gambar}')` : '';
     $('kdFoto').textContent = k.gambar ? '' : inisial(k.nama);
-    $('kartuTeks').textContent = k.kode;
-    gambarQr($('kartuQr'), k.kode);
-    const svg = $('kartuKode');
-    svg.parentNode.classList.toggle('kosong', !window.JsBarcode);
-    if (window.JsBarcode) {
-      JsBarcode(svg, k.kode, { format: 'CODE128', width: 2, height: 60, margin: 0, displayValue: false, background: '#ffffff', lineColor: '#000000' });
-      if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', `0 0 ${parseFloat(svg.getAttribute('width'))} ${parseFloat(svg.getAttribute('height'))}`);
-      svg.removeAttribute('width'); svg.removeAttribute('height'); svg.removeAttribute('style'); // ukuran mengikuti layar
-    }
+    $('kartuQr').innerHTML = '';
+    langkahKini = 0;
+    perbaruiQr();
     layar.hidden = false;
     document.body.style.overflow = 'hidden';
-    // Jam berjalan: membedakan aplikasi asli dari tangkapan layar yang dikirim teman
-    const detak = () => { $('kartuJam').textContent = `${tglPanjang(tglStr())} • ${jamStr()}`; };
+    const detak = () => { perbaruiQr(); $('kartuJam').textContent = `${tglPanjang(tglStr())} • ${jamStr()}`; };
     detak();
     clearInterval(jam);
     jam = setInterval(detak, 1000);
@@ -98,7 +114,7 @@
   }
   $('kartuTutup').onclick = tutup;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !layar.hidden) tutup(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tahanLayar(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !layar.hidden) { perbaruiQr(); tahanLayar(); } });
 
   // Tombol di halaman login: hanya bila HP ini menyimpan kartu siswa
   const tb = document.createElement('button');

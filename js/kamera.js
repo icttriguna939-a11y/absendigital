@@ -17,7 +17,8 @@
 
   const K_AKTIF = 'absen_kamera_monitor';           // monitor: nyalakan lagi otomatis setelah dimuat ulang
   const K_PILIH = 'absen_kamera_pilih' + (monitor ? '_monitor' : '');
-  const POLA = /^TRG-[A-Z0-9]{8}$/;
+  const POLA = POLA_KODE_KARTU;
+  const kunciKartu = (k) => k.replace(/^(Q-.+)-[A-Z2-9]{7}$/, '$1'); // QR HP berganti tiap 30 detik, tetapi tetap kartu yang sama
   const teksSiap = () => window.Wajah && Wajah.perlu() ? 'Lihat ke kamera. Tidak dikenali? Tunjukkan kartu' : 'Tunjukkan kartu atau layar HP ke kamera';
   const JEDA_SAMA = 5000;                           // kartu yang sama baru dibaca lagi setelah 5 detik hilang dari kamera
   const ls = {
@@ -148,14 +149,14 @@
   }
 
   function terbaca(kode, boleh) {
-    const kini = Date.now(), baru = kini - (terakhir[kode] || 0) > JEDA_SAMA;
+    const id = kunciKartu(kode), kini = Date.now(), baru = kini - (terakhir[id] || 0) > JEDA_SAMA;
     if (baru && !boleh) return false;
-    terakhir[kode] = kini;
+    terakhir[id] = kini;
     if (!baru) return false;
     const modal = document.getElementById('modal');
     if (!monitor && modal && !modal.hidden) return false;
     kotak.classList.add('kena');
-    info.textContent = 'Terbaca: ' + kode;
+    info.textContent = 'Terbaca: ' + kodeTampil(kode);
     setTimeout(() => { kotak.classList.remove('kena'); if (arus) info.textContent = teksSiap(); }, 1500);
     input.value = kode;
     input.dispatchEvent(new Event('input'));
