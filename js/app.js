@@ -538,12 +538,28 @@ function prosesScan(kode, perangkat, modeKhusus) {
   $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kode)}</b>…</p></div>`;
   S.scan.antrean = S.scan.antrean.then(() => {
     $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kode)}</b>…</p></div>`;
-    return (perangkat === 'Manual' ? Promise.resolve(null) : Wajah.untuk(kode)).then((wajah) => call('apiScan', S.token, kode, mode, perangkat, wajah))
+    return call('apiScan', S.token, kode, mode, perangkat)
       .then((d) => { bunyi(true); tampilHasilScan(d, null); if (d.statistik) renderStatScan(d.statistik); kabariMonitor({ hasil: d }); })
       .catch((err) => { bunyi(false); tampilHasilScan(null, err, kode); kabariMonitor({ gagal: { message: err.message, data: err.data || {} } }); });
   });
   return S.scan.antrean;
 }
+
+/** Dipanggil js/wajah.js saat satu wajah siap dikenali (kamera Stasiun Scan, mis. HP guru). */
+window.prosesWajah = function (vektor, terakhir) {
+  const p = S.scan.antrean.then(() => call('apiScanWajah', S.token, vektor, S.scan.mode, S.scan.perangkat).then((d) => {
+    bunyi(true); tampilHasilScan(d, null); if (d.statistik) renderStatScan(d.statistik); kabariMonitor({ hasil: d });
+    return { hasil: 'ok', nama: d.siswa.nama };
+  }).catch((err) => {
+    const k = err.data && err.data.kode;
+    if (k === 'DUPLIKAT') return { hasil: 'sudah', pesan: err.data.siswa.nama + ': ' + err.message.replace(/^Anda /, '') };
+    if (k === 'TES') { bunyi(true); tampilHasilScan(null, err, ''); return { hasil: 'ok', nama: err.data.siswa.nama }; }
+    if (k === 'WAJAH_ASING' || k === 'WAJAH_RAGU') { if (terakhir) { bunyi(false); tampilHasilScan(null, err, ''); } return { hasil: 'asing' }; }
+    return { hasil: 'galat', pesan: err.message };
+  }));
+  S.scan.antrean = p.then(() => {});
+  return p;
+};
 
 // Hasil scan di Stasiun Scan ikut ditampilkan di tab Layar Monitor (browser yang sama)
 const kanalMonitor = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('absen-scan') : null;
@@ -555,9 +571,9 @@ function tampilHasilScan(d, err, kode) {
   if (err) {
     const info = err.data && err.data.siswa;
     $('scHasil').innerHTML = `<div class="result">
-      <div class="result-head"><span class="pill pill-alpa"><span class="ms" style="font-size:16px">cancel</span> VERIFIKASI GAGAL</span><span class="small muted mono">${esc(kode || '')}</span></div>
-      ${info ? hasilOrang(info, true) : ''}
-      <div class="result-box err"><div class="eyebrow">PESAN SISTEM</div><div class="big txt">${esc(err.message)}</div>
+      <div class="result-head">${err.data && err.data.tes ? '<span class="pill pill-izin"><span class="ms" style="font-size:16px">science</span> TES</span>' : '<span class="pill pill-alpa"><span class="ms" style="font-size:16px">cancel</span> VERIFIKASI GAGAL</span>'}<span class="small muted mono">${esc(kode || '')}</span></div>
+      ${info ? hasilOrang(info, !err.data.tes) : ''}
+      <div class="result-box ${err.data && err.data.tes ? '' : 'err'}"><div class="eyebrow">PESAN SISTEM</div><div class="big txt">${esc(err.message)}</div>
       <p class="small mt">${err.data && err.data.kode === 'TIDAK_DIKENAL' ? 'Pastikan kartu milik siswa SMA Triguna 1956. Gunakan "Catat manual" bila kartu rusak.' : 'Silakan hubungi guru piket.'}</p></div></div>`;
     return;
   }
@@ -719,7 +735,7 @@ function renderRekap() {
   }
   const page = Math.min(S.rekap.page, Math.max(1, Math.ceil(rows.length / PER_HAL)));
   const potong = rows.slice((page - 1) * PER_HAL, page * PER_HAL);
-  const ikonMetode = { Kiosk: 'qr_code_scanner', Manual: 'edit_note', Pengajuan: 'description', Sistem: 'smart_toy' };
+  const ikonMetode = { Kiosk: 'qr_code_scanner', Manual: 'edit_note', Pengajuan: 'description', Sistem: 'smart_toy', Wajah: 'face' };
   $('rkBody').innerHTML = potong.length ? potong.map((r, i) => `<tr class="${r.status === 'Alpa' ? 'row-alpa' : ''}">
       <td class="muted">${String((page - 1) * PER_HAL + i + 1).padStart(2, '0')}</td>
       <td><div class="person">${avatar(r.nama, r.foto)}<div><b>${esc(r.nama)}</b><small>NIS ${esc(r.nis)}</small></div></div></td>
@@ -1117,11 +1133,13 @@ function kartuHtml(s) {
   const logo = S.app.logo ? `<img src="${S.app.logo}">` : '<span class="ms">school</span>';
   return `<div class="id-card">
     <div class="id-top"><div class="lg">${logo}</div><div><b>${esc(S.app.namaSekolah || 'SMA Triguna 1956 Jakarta')}</b><small>KARTU PRESENSI SISWA</small></div></div>
-    <div class="id-body"><div class="id-photo"${s.foto ? ` data-foto="${esc(s.foto)}" data-foto-size="besar"` : ''}>${esc(inisial(s.nama))}</div>
-      <div class="id-info"><div class="nm">${esc(s.nama)}</div><div class="meta">NIS ${esc(s.nis)} • ${esc(s.kelas)}</div><svg class="bc" data-kode="${esc(s.kode)}"></svg></div></div>
+    <div class="id-body"><div class="id-kiri"><div class="id-orang"><div class="id-photo"${s.foto ? ` data-foto="${esc(s.foto)}" data-foto-size="besar"` : ''}>${esc(inisial(s.nama))}</div>
+      <div class="id-info"><div class="nm">${esc(s.nama)}</div><div class="meta">NIS ${esc(s.nis)}</div><div class="kls">${esc(s.kelas)}</div></div></div>
+      <svg class="bc" data-kode="${esc(s.kode)}"></svg></div><svg class="qr" data-kode="${esc(s.kode)}"></svg></div>
     <div class="id-foot">Kartu pribadi — tidak dapat dipindahtangankan</div></div>`;
 }
 function gambarBarcode(root) {
+  $$('svg.qr', root).forEach((svg) => gambarQr(svg, svg.dataset.kode)); // js/kartu.js — isi sama dengan barcode garis
   if (!window.JsBarcode) return;
   $$('svg.bc', root).forEach((svg) => {
     try { JsBarcode(svg, svg.dataset.kode, { format: 'CODE128', height: 46, width: 1.6, fontSize: 13, margin: 0, textMargin: 1 }); } catch (e) { /* abaikan */ }

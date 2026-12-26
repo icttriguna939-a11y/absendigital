@@ -385,7 +385,7 @@
           <button data-tab="notif">Notifikasi</button>
           <button data-tab="identitas">Identitas &amp; Logo</button>
           <button data-tab="kiosk">Perangkat Monitor</button>
-          <button data-tab="wajah">Verifikasi Wajah</button>
+          <button data-tab="wajah">Absen Wajah</button>
         </div>
         <div id="pg-pengguna" class="pg-pane">
           <div class="card">
@@ -435,13 +435,13 @@
         </div>
         <div id="pg-wajah" class="pg-pane" hidden>
           <div class="card">
-            <h3>Verifikasi Wajah</h3>
-            <p class="muted small">Setelah kartu terbaca kamera, wajah dicocokkan dengan pemilik kartu. Hanya berlaku untuk siswa yang wajahnya sudah direkam (Data Siswa → Ubah → Rekam wajah).</p>
+            <h3>Absen dengan Wajah</h3>
+            <p class="muted small">Siswa cukup melihat ke kamera. Bila wajah tidak dikenali, siswa menunjukkan kartu di HP atau kartu cetak.</p>
             <div class="form-grid mt">
-              <label class="field"><span>Mode</span><select id="pgWajahMode"><option value="mati">Mati</option><option value="uji">Uji coba: absen tetap dicatat, hasil masuk log</option><option value="wajib">Aktif: tolak bila tidak cocok</option></select></label>
-              <label class="field"><span>Tingkat kecocokan</span><select id="pgWajahKetat"><option value="longgar">Longgar</option><option value="normal">Normal (disarankan)</option><option value="ketat">Ketat</option></select></label>
+              <label class="field"><span>Mode</span><select id="pgWajahMode"><option value="mati">Mati: hanya kartu</option><option value="uji">Uji coba: wajah dikenali, belum dicatat</option><option value="utama">Aktif: wajah utama, kartu cadangan</option></select></label>
+              <label class="field"><span>Tingkat kemiripan</span><select id="pgWajahKetat"><option value="longgar">Longgar: lebih mudah dikenali, lebih mungkin tertukar</option><option value="normal">Normal (disarankan)</option><option value="ketat">Ketat: lebih sering diminta kartu</option></select></label>
             </div>
-            <div class="info-strip mt"><span class="ms">info</span><div class="grow"><b id="pgWajahJumlah">0</b> siswa sudah direkam. Siswa lain tetap absen dengan kartu seperti biasa. Bila wajah ditolak, guru piket memeriksa siswanya lalu memakai <b>Catat manual</b> di Stasiun Scan.</div></div>
+            <div class="info-strip mt"><span class="ms">info</span><div class="grow"><b id="pgWajahJumlah">0</b> siswa sudah direkam (Data Siswa → Ubah → Rekam wajah). Siswa lain memakai kartu. Gerbang tetap perlu diawasi karena foto wajah masih mungkin mengelabui kamera.</div></div>
             <div class="row end mt-lg"><button class="btn btn-primary" onclick="simpanPengaturan()"><span class="ms">save</span> Simpan</button></div>
           </div>
         </div>

@@ -20,7 +20,7 @@ js/api.js         fetch ke Apps Script (POST text/plain)
 js/app.js         logika halaman
 js/kartu.js       kartu presensi digital siswa (QR + barcode)
 js/kamera.js      scan barcode lewat kamera
-js/wajah.js       verifikasi wajah (rekam & cocokkan)
+js/wajah.js       absen dengan wajah (rekam & kenali)
 vendor/           zxing-wasm, face-api, qrcode-generator (lisensi MIT)
 js/pwa.js         aplikasi HP siswa (tombol pasang, pintasan, info offline)
 manifest.json     identitas aplikasi "Izin Siswa Triguna"

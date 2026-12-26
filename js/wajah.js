@@ -1,26 +1,27 @@
 /**
  * ============================================================
  * ABSEN DIGITAL — js/wajah.js
- * Verifikasi wajah: barcode/QR dibaca dulu, lalu wajah dicocokkan dengan pemilik kartu.
+ * Absen dengan wajah (utama). Kartu QR/barcode menjadi cadangan bila wajah tidak dikenali.
  *
- * - Hanya untuk siswa yang orang tuanya sudah memberi izin dan wajahnya sudah direkam admin.
+ * - Siswa hanya bisa dikenali bila orang tuanya memberi izin dan wajahnya sudah direkam admin.
  * - Gambar kamera diolah di perangkat ini. Yang dikirim ke server hanya 128 angka ciri wajah;
  *   fotonya tidak disimpan dan tidak dikirim.
- * - Keputusan cocok/tidak dilakukan server.
+ * - Server yang mencari siapa siswanya dan mencatat absen.
  * ============================================================
  */
 window.Wajah = (function () {
   const el = (id) => document.getElementById(id);
   const aman = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let mode = 'mati', kartu = new Set(), siap = null;
+  let mode = 'mati', jumlah = 0, siap = null;
 
-  /** Info dari server: {mode, kartu: [hash kode kartu yang wajahnya terekam]} */
+  /** Info dari server: {mode: 'mati' | 'uji' | 'utama', jumlah: banyaknya siswa yang wajahnya terekam} */
   function atur(w) {
     mode = (w && w.mode) || 'mati';
-    kartu = new Set((w && w.kartu) || []);
+    jumlah = (w && w.jumlah) || 0;
+    tampilStatus();
     if (perlu()) siapkan().catch(() => {});
   }
-  function perlu() { return mode !== 'mati' && kartu.size > 0 && !!window.Kamera && Kamera.aktif(); }
+  function perlu() { return mode !== 'mati' && jumlah > 0 && !!window.Kamera && Kamera.aktif(); }
 
   /** Muat mesin pengenal wajah (±8 MB, sekali saja; berikutnya dari cache browser). */
   function siapkan() {
@@ -49,74 +50,96 @@ window.Wajah = (function () {
   }
   function opsi() { return new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.5 }); }
 
-  /** Baca satu bingkai. Return {jumlah, wajah: {vektor, lebar}} — wajah terbesar (terdekat ke kamera). */
-  async function bacaBingkai(video, minLebar) {
-    if (!video.videoWidth) return { jumlah: 0 };
-    const c = document.createElement('canvas'); // bekukan bingkai agar deteksi & ciri wajah dari gambar yang sama
+  /** Bekukan bingkai video lalu cari semua wajah, dari yang terbesar (terdekat). */
+  async function cariWajah(video) {
+    const c = document.createElement('canvas');
     c.width = video.videoWidth; c.height = video.videoHeight;
     c.getContext('2d').drawImage(video, 0, 0);
     const semua = await faceapi.detectAllFaces(c, opsi());
-    if (!semua.length) return { jumlah: 0 };
-    const besar = semua.reduce((a, b) => (b.box.width * b.box.height > a.box.width * a.box.height ? b : a));
-    if (besar.box.width < minLebar) return { jumlah: semua.length, kecil: true };
-    // Hanya wajah terbesar yang dihitung cirinya; orang lain di belakang tidak diproses
-    const b = besar.box, m = b.width * 0.6;
+    return { gambar: c, kotak: semua.map((d) => d.box).sort((a, b) => b.area - a.area) };
+  }
+  /** Hitung ciri satu wajah (128 angka) dari potongan gambarnya. */
+  async function ciri(c, b) {
+    const m = b.width * 0.6;
     const x = Math.max(0, b.x - m), y = Math.max(0, b.y - m), w = Math.min(c.width - x, b.width + 2 * m), h = Math.min(c.height - y, b.height + 2 * m);
     const k = document.createElement('canvas');
     k.width = Math.round(w); k.height = Math.round(h);
     k.getContext('2d').drawImage(c, x, y, w, h, 0, 0, k.width, k.height);
     const r = await faceapi.detectSingleFace(k, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 })).withFaceLandmarks().withFaceDescriptor();
-    return r ? { jumlah: semua.length, wajah: { vektor: Array.from(r.descriptor), lebar: b.width } } : { jumlah: semua.length };
+    return r ? Array.from(r.descriptor) : null;
+  }
+  /** Untuk perekaman: satu wajah yang cukup dekat. */
+  async function bacaBingkai(video, minLebar) {
+    if (!video.videoWidth) return { jumlah: 0 };
+    const h = await cariWajah(video);
+    if (!h.kotak.length) return { jumlah: 0 };
+    if (h.kotak[0].width < minLebar) return { jumlah: h.kotak.length };
+    const v = await ciri(h.gambar, h.kotak[0]);
+    return v ? { jumlah: h.kotak.length, wajah: { vektor: v } } : { jumlah: h.kotak.length };
   }
   function jarak(a, b) { let t = 0; for (let i = 0; i < 128; i++) t += (a[i] - b[i]) * (a[i] - b[i]); return Math.sqrt(t); }
   const bulat = (v) => v.map((x) => Math.round(x * 1000));
 
-  async function kodeHash(kode) {
-    const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kartu|' + kode));
-    return Array.from(new Uint8Array(h)).slice(0, 8).map((b) => ('0' + b.toString(16)).slice(-2)).join('');
+  // ════════════════ PENGENALAN OTOMATIS ════════════════
+  // Wajah yang sudah diproses diingat sebentar agar siswa yang masih berdiri di depan kamera tidak diproses berulang.
+  const SAMA = 0.38;
+  let ingat = [];      // [{v, sampai, gagal}]
+  let calon = null;    // wajah yang sedang dipastikan: {v, n, waktu}
+  let kirimBerjalan = 0;
+
+  async function kenali(h) {
+    const kini = Date.now(), min = Math.max(60, h.gambar.width * 0.045);
+    ingat = ingat.filter((x) => x.sampai > kini - 20000);
+    for (const b of h.kotak.slice(0, 3)) {
+      if (b.width < min) break;
+      const v = await ciri(h.gambar, b);
+      if (!v) continue;
+      const kenal = ingat.find((x) => jarak(x.v, v) < SAMA);
+      if (kenal && kenal.sampai > kini) { if (!kenal.gagal) kenal.sampai = Math.max(kenal.sampai, kini + 30000); continue; }
+      // Wajah harus sama pada tiga bingkai berturut-turut, lalu dirata-rata
+      if (!calon || kini - calon.waktu > 2500 || jarak(calon.v, v) > 0.4) { calon = { v, n: 1, waktu: kini }; return; }
+      calon = { v: calon.v.map((x, i) => (x * calon.n + v[i]) / (calon.n + 1)), n: calon.n + 1, waktu: kini };
+      if (calon.n < 3) return;
+      const kirim = calon.v, catat = kenal || { gagal: 0 };
+      calon = null;
+      catat.v = kirim;
+      catat.sampai = kini + 60000;
+      if (!kenal) ingat.push(catat);
+      proses(kirim, catat);
+      return;
+    }
   }
 
-  /**
-   * Ambil ciri wajah pemegang kartu. Return array 128 angka, atau null bila tidak perlu / tidak terlihat.
-   * Siswa tanpa izin/rekaman wajah tidak diproses sama sekali.
-   */
-  async function untuk(kode, kabar) {
-    try {
-      if (!perlu() || !kartu.has(await kodeHash(String(kode).trim().toUpperCase()))) return null;
-      const beri = (t) => { if (kabar) kabar(t); Kamera.pesan(t); };
-      beri('Hadapkan wajah ke kamera…');
-      await siapkan();
-      const batas = Date.now() + 6000;
-      let pertama = null;
-      while (Date.now() < batas && Kamera.aktif()) {
-        const r = await bacaBingkai(Kamera.video, 60);
-        if (r.wajah) {
-          // Dua bingkai yang konsisten dirata-rata agar hasil lebih stabil
-          if (pertama && jarak(pertama, r.wajah.vektor) < 0.4) return bulat(pertama.map((x, i) => (x + r.wajah.vektor[i]) / 2));
-          pertama = r.wajah.vektor;
-        } else if (r.kecil) beri('Mendekat sedikit ke kamera…');
-        await new Promise((ok) => setTimeout(ok, 60));
-      }
-      if (pertama) return bulat(pertama);
-      // Monitor: kartu yang masih ditunjukkan otomatis dicoba lagi setelah pesan selesai tampil
-      if (el('monInput') && mode === 'wajib') setTimeout(() => Kamera.lupakan(String(kode).trim().toUpperCase()), 4500);
-      return null;
-    } catch (e) {
-      console.warn('Verifikasi wajah:', e);
-      return null; // server yang memutuskan: di monitor ditolak, di Stasiun Scan dicatat "tidak diperiksa"
-    }
+  function proses(v, catat) {
+    if (typeof window.prosesWajah !== 'function') return;
+    kirimBerjalan++;
+    Kamera.pesan('Mengenali wajah…');
+    window.prosesWajah(bulat(v), catat.gagal >= 2).then((r) => {
+      const kini = Date.now();
+      if (r.hasil === 'ok') { catat.gagal = 0; catat.sampai = kini + 120000; Kamera.pesan('Dikenali: ' + r.nama); }
+      else if (r.hasil === 'sudah') { catat.gagal = 0; catat.sampai = kini + 120000; Kamera.pesan(r.pesan); }
+      else if (r.hasil === 'asing') {
+        // Coba tiga kali dulu; setelah itu siswa diminta memakai kartu dan wajah ini diistirahatkan
+        catat.gagal++;
+        catat.sampai = kini + (catat.gagal >= 3 ? 20000 : 300);
+        Kamera.pesan(catat.gagal >= 3 ? 'Belum dikenali. Silakan tunjukkan kartu' : 'Lihat lurus ke kamera…');
+        if (catat.gagal >= 3) catat.gagal = 0.5; // tetap dianggap belum dikenali
+      } else { catat.sampai = kini + 8000; Kamera.pesan(r.pesan || 'Gagal menghubungi server'); }
+      clearTimeout(proses.t);
+      proses.t = setTimeout(() => { if (Kamera.aktif() && !kirimBerjalan) Kamera.pesan(Kamera.siap()); }, 5000);
+    }).finally(() => { kirimBerjalan--; });
   }
 
   // ════════════════ PEREKAMAN (Data Siswa → Ubah) ════════════════
   function kartuForm(s) {
     const t = el('fsWajah');
     if (!t) return;
-    t.innerHTML = `<h3><span class="ms">face</span> Verifikasi Wajah</h3>
+    t.innerHTML = `<h3><span class="ms">face</span> Absen dengan Wajah</h3>
       <p class="small muted mt">${s.wajah ? 'Wajah sudah direkam. Hapus bila orang tua mencabut izin.' : 'Belum direkam. Lakukan hanya setelah formulir persetujuan orang tua ditandatangani.'}</p>
       <div class="row gap wrap mt"><button type="button" class="btn btn-outline sm" id="wjRekam"><span class="ms">photo_camera</span> ${s.wajah ? 'Rekam ulang' : 'Rekam wajah'}</button>
       ${s.wajah ? '<button type="button" class="btn btn-ghost sm" id="wjHapus"><span class="ms">delete</span> Hapus data wajah</button>' : ''}</div>`;
     el('wjRekam').onclick = () => rekam(s);
-    if (s.wajah) el('wjHapus').onclick = () => konfirmasi('Hapus data wajah?', `Data wajah ${aman(s.nama)} dihapus permanen. Siswa tetap bisa absen dengan barcode.`, 'Hapus', 'danger').then((ok) => {
+    if (s.wajah) el('wjHapus').onclick = () => konfirmasi('Hapus data wajah?', `Data wajah ${aman(s.nama)} dihapus permanen. Siswa tetap bisa absen dengan kartu.`, 'Hapus', 'danger').then((ok) => {
       if (ok) call('apiWajahHapus', S.token, s.id).then(() => { toast('sukses', 'Data wajah dihapus'); muatSiswa(); }).catch(gagal);
     });
   }
@@ -166,9 +189,10 @@ window.Wajah = (function () {
           await new Promise((ok) => setTimeout(ok, 650));
         }
         if (saya !== jalan) return;
-        await call('apiWajahSimpan', S.token, s.id, { vektor: sampel.map(bulat), ortu, tanggalIzin: tgl, setuju: true });
+        const r = await call('apiWajahSimpan', S.token, s.id, { vektor: sampel.map(bulat), ortu, tanggalIzin: tgl, setuju: true });
         stop(); tutupModal();
         toast('sukses', 'Wajah direkam', s.nama);
+        if (r && r.mirip) toast('warn', 'Mirip siswa lain', `Wajah ini mirip ${r.mirip}. Bila kembar, keduanya akan diminta memakai kartu. Bila orang yang sama, hapus salah satu.`);
         muatSiswa();
       } catch (e) {
         if (saya !== jalan) return;
@@ -180,7 +204,52 @@ window.Wajah = (function () {
     el('wjBalik').onclick = () => { hadap = hadap === 'user' ? 'environment' : 'user'; mulai(); };
   }
 
-  document.addEventListener('kamera-siap', () => { if (perlu()) siapkan().catch(() => {}); });
+  // ════════════════ STATUS & KOTAK WAJAH DI TAMPILAN KAMERA ════════════════
+  let galatMesin = '';
+  function tampilStatus() {
+    const s = window.Kamera && Kamera.status;
+    if (!s) return;
+    s.hidden = false;
+    s.className = 'kam-wajah ' + (mode === 'mati' || !jumlah || galatMesin ? 'mati' : 'hidup');
+    s.textContent = mode === 'mati' ? 'Absen wajah: mati, gunakan kartu'
+      : !jumlah ? 'Absen wajah: belum ada siswa yang direkam'
+        : galatMesin || `Absen wajah: ${mode === 'uji' ? 'uji coba (belum dicatat)' : 'aktif'} • ${jumlah} siswa`;
+    if (Kamera.aktif() && !kirimBerjalan) Kamera.pesan(Kamera.siap());
+    document.dispatchEvent(new Event('wajah-status'));
+  }
+  function gambarKotak(b) {
+    const k = Kamera.kotak, v = Kamera.video, w = v.clientWidth, h = v.clientHeight;
+    if (k.width !== w || k.height !== h) { k.width = w; k.height = h; }
+    const x = k.getContext('2d');
+    x.clearRect(0, 0, w, h);
+    if (!b || !v.videoWidth) return;
+    const z = Math.max(w / v.videoWidth, h / v.videoHeight); // sama dengan object-fit: cover
+    const lebar = b.width * z, kiri = (w - v.videoWidth * z) / 2 + b.x * z, atas = (h - v.videoHeight * z) / 2 + b.y * z;
+    x.strokeStyle = '#22C55E'; x.lineWidth = 3;
+    x.strokeRect(v.style.transform ? w - kiri - lebar : kiri, atas, lebar, b.height * z);
+  }
+  let loop = 0;
+  async function pantauWajah() {
+    const saya = ++loop;
+    tampilStatus();
+    while (saya === loop && Kamera.aktif()) {
+      if (perlu() && !document.hidden && Kamera.video.videoWidth) {
+        try {
+          await siapkan();
+          if (galatMesin) { galatMesin = ''; tampilStatus(); }
+          const h = await cariWajah(Kamera.video);
+          if (saya !== loop || !Kamera.aktif()) break;
+          gambarKotak(h.kotak[0]);
+          if (kirimBerjalan < 3 && (monitorSiap() || !document.getElementById('monInput'))) await kenali(h);
+        } catch (e) { galatMesin = e.message || 'Mesin pengenal wajah gagal dimuat'; tampilStatus(); await new Promise((ok) => setTimeout(ok, 10000)); }
+      } else gambarKotak(null);
+      await new Promise((ok) => setTimeout(ok, 120));
+    }
+    if (saya === loop) gambarKotak(null);
+  }
+  /** Layar monitor: tunggu sampai perangkat aktif dan layar sudah dimulai. */
+  function monitorSiap() { const a = document.getElementById('monAktivasi'), m = document.getElementById('monStart'); return !!a && a.hidden && m.hidden; }
+  document.addEventListener('kamera-siap', pantauWajah);
 
-  return { atur, untuk, kartuForm, siapkan, perlu };
+  return { atur, kartuForm, siapkan, perlu };
 })();

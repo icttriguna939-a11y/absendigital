@@ -426,13 +426,17 @@ select { padding-right: 30px; appearance: none; background-image: url("data:imag
 .id-top .lg img { width: 85%; height: 85%; object-fit: contain; }
 .id-top .lg .ms { font-size: 4.5mm; color: #1D4ED8; }
 .id-top b { font-size: 3.1mm; display: block; line-height: 1.1; }
-.id-top small { font-size: 2.1mm; letter-spacing: .2mm; color: #FDE68A; font-weight: 700; }
-.id-body { display: flex; gap: 3mm; padding: 2.4mm 3mm 0; flex: 1; }
+.id-top small { display: block; line-height: 1.2; margin-top: .7mm; font-size: 2.1mm; letter-spacing: .2mm; color: #FDE68A; font-weight: 700; }
+.id-body { display: flex; gap: 2.5mm; padding: 2.4mm 2.5mm 0 3mm; flex: 1; min-height: 0; }
+.id-kiri { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.id-orang { display: flex; gap: 2.4mm; }
+.id-body svg.qr { width: 32mm; height: 32mm; flex: none; }
+.id-info .kls { align-self: flex-start; margin-top: 1mm; background: #F5B301; color: #1E293B; font-weight: 800; font-size: 2.3mm; border-radius: 3mm; padding: .5mm 2mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .id-photo { width: 17mm; height: 21mm; border-radius: 1.6mm; background: #E2E8F0 center/cover; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #1D4ED8; font-size: 5mm; }
 .id-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.id-info .nm { font-weight: 800; font-size: 3.2mm; line-height: 1.15; max-height: 7.5mm; overflow: hidden; }
+.id-info .nm { font-weight: 800; font-size: 3.1mm; line-height: 1.18; max-height: 11.2mm; overflow: hidden; }
 .id-info .meta { font-size: 2.3mm; color: #475569; margin-top: .6mm; }
-.id-info svg { width: 100%; height: 11.5mm; margin-top: auto; }
+.id-kiri svg.bc { width: 100%; height: 10.5mm; }
 .id-foot { font-size: 1.8mm; text-align: center; color: #64748B; padding: .8mm 0 1.4mm; }
 .print-area { display: none; }
 
@@ -664,7 +668,13 @@ select { padding-right: 30px; appearance: none; background-image: url("data:imag
 .kam.galat .kam-layar { display: none; }
 .kam.galat { background: #991B1B; }
 .kam-monitor { position: absolute; left: 24px; bottom: 24px; width: clamp(220px, 21vw, 460px); margin: 0; z-index: 2; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
-.kam-monitor .kam-bawah { flex-wrap: wrap; }
+.kam-kotak { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kam-bawah { flex-wrap: wrap; }
+.kam-bawah .kam-info { flex: 1 0 60%; }
+.kam-monitor .kam-info { flex-basis: 100%; }
+.kam-wajah { flex: 1 1 100%; font-size: 12.5px; opacity: .95; }
+.kam-wajah::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #94A3B8; margin-right: 7px; }
+.kam-wajah.hidup::before { background: #22C55E; }
 .kam-monitor .kam-pilih { max-width: 100%; }
 @media (max-width: 700px) { .kam-monitor { position: relative; left: 0; bottom: 0; width: min(100%, 340px); margin: 12px auto; } }
 

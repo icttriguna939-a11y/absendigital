@@ -18,7 +18,7 @@
   const K_AKTIF = 'absen_kamera_monitor';           // monitor: nyalakan lagi otomatis setelah dimuat ulang
   const K_PILIH = 'absen_kamera_pilih' + (monitor ? '_monitor' : '');
   const POLA = /^TRG-[A-Z0-9]{8}$/;
-  const SIAP = 'Tunjukkan kartu atau layar HP ke kamera';
+  const teksSiap = () => window.Wajah && Wajah.perlu() ? 'Lihat ke kamera. Tidak dikenali? Tunjukkan kartu' : 'Tunjukkan kartu atau layar HP ke kamera';
   const JEDA_SAMA = 5000;                           // kartu yang sama baru dibaca lagi setelah 5 detik hilang dari kamera
   const ls = {
     get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
@@ -29,9 +29,9 @@
   const kotak = document.createElement('div');
   kotak.className = monitor ? 'kam kam-monitor' : 'kam';
   kotak.hidden = true;
-  kotak.innerHTML = `<div class="kam-layar"><video playsinline muted autoplay></video><i class="kam-bidik"></i>
+  kotak.innerHTML = `<div class="kam-layar"><video playsinline muted autoplay></video><i class="kam-bidik"></i><canvas class="kam-kotak"></canvas>
       <button type="button" class="kam-tutup" title="Matikan kamera"><span class="ms">close</span></button></div>
-    <div class="kam-bawah"><span class="kam-info">Menyalakan kamera…</span><select class="kam-pilih" title="Pilih kamera" hidden></select></div>`;
+    <div class="kam-bawah"><span class="kam-info">Menyalakan kamera…</span><span class="kam-wajah" hidden></span><select class="kam-pilih" title="Pilih kamera" hidden></select></div>`;
   if (monitor) document.getElementById('monitor').appendChild(kotak);
   else input.closest('form').insertAdjacentElement('afterend', kotak);
   const video = kotak.querySelector('video'), info = kotak.querySelector('.kam-info'), pilih = kotak.querySelector('.kam-pilih');
@@ -99,7 +99,7 @@
       isiPilihan(set.deviceId);
       await muatPustaka();
       if (saya !== giliran) return;
-      info.textContent = SIAP;
+      info.textContent = teksSiap();
       baca(saya);
       document.dispatchEvent(new Event('kamera-siap'));
     } catch (e) {
@@ -110,7 +110,8 @@
   }
 
   function galat(pesan) { kotak.classList.add('galat'); info.textContent = pesan; label(false); }
-  function hentikanArus() { if (arus) arus.getTracks().forEach((t) => t.stop()); arus = null; video.srcObject = null; }
+  function hentikanArus() {
+    setTimeout(() => document.dispatchEvent(new Event('wajah-status')), 0); if (arus) arus.getTracks().forEach((t) => t.stop()); arus = null; video.srcObject = null; }
   function matikan() { giliran++; hentikanArus(); kotak.hidden = true; label(false); }
   function label(on) { tombol.innerHTML = `<span class="ms">${on ? 'videocam_off' : 'photo_camera'}</span> ${on ? 'Matikan kamera' : 'Scan pakai kamera'}`; }
 
@@ -155,14 +156,14 @@
     if (!monitor && modal && !modal.hidden) return false;
     kotak.classList.add('kena');
     info.textContent = 'Terbaca: ' + kode;
-    setTimeout(() => { kotak.classList.remove('kena'); if (arus) info.textContent = SIAP; }, 1500);
+    setTimeout(() => { kotak.classList.remove('kena'); if (arus) info.textContent = teksSiap(); }, 1500);
     input.value = kode;
     input.dispatchEvent(new Event('input'));
     return true;
   }
 
   // Dipakai js/wajah.js
-  window.Kamera = { aktif: () => !!arus, video, pesan: (t) => { info.textContent = t; }, lupakan: (kode) => { delete terakhir[kode]; } };
+  window.Kamera = { aktif: () => !!arus, video, status: kotak.querySelector('.kam-wajah'), kotak: kotak.querySelector('.kam-kotak'), pesan: (t) => { info.textContent = t; }, siap: () => teksSiap() };
 
   tombol.addEventListener('click', () => { if (arus) { matikan(); ls.set(K_AKTIF, monitor ? '' : ls.get(K_AKTIF)); } else nyalakan(); });
   kotak.querySelector('.kam-tutup').addEventListener('click', () => { matikan(); if (monitor) ls.set(K_AKTIF, ''); });

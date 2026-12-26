@@ -115,11 +115,18 @@
     $('monMenuKiosk').textContent = 'Perangkat: ' + d.nama;
     $('monBatas').textContent = d.aturan.batasTepat;
     document.title = 'Layar Monitor — ' + (d.app.namaAplikasi || 'Absen Digital');
-    M.promptAsal = d.hariSekolah ? 'Silakan scan kartu Anda' : 'Hari ini bukan hari sekolah' + (d.keteranganLibur ? ' — ' + d.keteranganLibur : '');
+    M.promptAsal = d.hariSekolah ? ajakan() : 'Hari ini bukan hari sekolah' + (d.keteranganLibur ? ' — ' + d.keteranganLibur : '');
     if (!M.antre) $('monPromptText').textContent = M.promptAsal;
     tampilOffline(false);
     hitungMode();
   }
+
+  function ajakan() { return window.Wajah && Wajah.perlu() ? 'Lihat ke kamera untuk absen' : 'Silakan scan kartu Anda'; }
+  document.addEventListener('wajah-status', () => {
+    if (!/^(Silakan scan|Lihat ke kamera)/.test(M.promptAsal || '')) return;
+    M.promptAsal = ajakan();
+    if (!M.antre) $('monPromptText').textContent = M.promptAsal;
+  });
 
   // Sinkron berkala: jam server, aturan jam, nama sekolah, logo baru
   setInterval(() => {
@@ -205,18 +212,43 @@
     const mode = M.mode;
     M.antre = (M.antre || 0) + 1;
     tampilProses(kode);
-    M.antrean = M.antrean.then(() => (window.Wajah ? Wajah.untuk(kode, (t) => { $('monPromptText').textContent = t; }) : Promise.resolve(null)))
-      .then((wajah) => call('apiKioskScan', M.kiosk.kunci, kode, mode, wajah))
-      .then((d) => { tampilOffline(false); bunyi(true); tampil(d, null); })
+    M.antrean = M.antrean.then(() => call('apiKioskScan', M.kiosk.kunci, kode, mode))
+      .then((d) => { tampilOffline(false); bunyi(true); M.baru = { nis: d.siswa.nis, ts: Date.now() }; tampil(d, null); })
       .finally(() => { M.antre--; if (!M.antre) selesaiProses(); })
       .catch((err) => {
         if (err.data && err.data.kioskInvalid) { ls.del(KUNCI_KEY); tampilAktivasi(err.message); return; }
+        if (baruTercatat(err)) return;
         const putus = !err.data || (Object.keys(err.data).length === 0 && /terhubung|lama merespons/i.test(err.message));
         if (putus) tampilOffline(true);
         bunyi(false);
         tampil(null, err);
       });
   }
+
+  /** Kartu ikut terbaca sesaat setelah wajah siswa yang sama tercatat: bukan kesalahan, jangan tampilkan layar merah. */
+  function baruTercatat(err) {
+    const s = err.data && err.data.siswa;
+    return !!(s && err.data.kode === 'DUPLIKAT' && M.baru && M.baru.nis === s.nis && Date.now() - M.baru.ts < 30000);
+  }
+
+  /** Dipanggil js/wajah.js saat satu wajah siap dikenali. terakhir = percobaan terakhir sebelum diminta memakai kartu. */
+  window.prosesWajah = function (vektor, terakhir) {
+    const jalan = () => call('apiKioskWajah', M.kiosk.kunci, vektor, M.mode).then((d) => {
+      tampilOffline(false); bunyi(true); M.baru = { nis: d.siswa.nis, ts: Date.now() }; tampil(d, null);
+      return { hasil: 'ok', nama: d.siswa.nama };
+    }).catch((err) => {
+      const k = err.data && err.data.kode;
+      if (err.data && err.data.kioskInvalid) { ls.del(KUNCI_KEY); tampilAktivasi(err.message); return { hasil: 'galat' }; }
+      if (k === 'DUPLIKAT') return { hasil: 'sudah', pesan: err.data.siswa.nama + ': ' + err.message.replace(/^Anda /, '') };
+      if (k === 'TES') { bunyi(true); tampil(null, err); return { hasil: 'ok', nama: err.data.siswa.nama }; }
+      if (k === 'WAJAH_ASING' || k === 'WAJAH_RAGU') { if (terakhir) { bunyi(false); tampil(null, err); } return { hasil: 'asing' }; }
+      if (/terhubung|lama merespons/i.test(err.message)) tampilOffline(true);
+      return { hasil: 'galat', pesan: err.message };
+    });
+    const p = M.antrean.then(jalan);
+    M.antrean = p.then(() => {});
+    return p;
+  };
 
   function tampilOffline(on) { $('monOffline').hidden = !on; }
 
@@ -261,6 +293,18 @@
       $('monStatus').className = 'mon-status error';
       $('monStatus').innerHTML = '<span class="ms">support_agent</span> Silakan hubungi guru piket';
       $('monInfo').textContent = 'Scan ditolak';
+      if (err.data && /^WAJAH_/.test(err.data.kode)) $('monStatus').innerHTML = '<span class="ms">qr_code_2</span> Tunjukkan kartu ke kamera';
+      if (err.data && err.data.tes) { // hari libur / mode uji: hasil pembacaan saja
+        $('monitor').classList.remove('err');
+        card.classList.remove('error');
+        $('monFoto').style.backgroundImage = s.fotoData ? `url('${s.fotoData}')` : '';
+        $('monFoto').innerHTML = s.fotoData ? '' : esc(inisial(s.nama));
+        $('monSapa').textContent = 'TES';
+        $('monNama').textContent = s.nama;
+        $('monStatus').className = 'mon-status late';
+        $('monStatus').innerHTML = `<span class="ms">science</span> ${esc(err.message)}`;
+        $('monInfo').textContent = 'Mode tes';
+      }
     } else {
       $('monitor').classList.remove('err');
       const pulang = d.mode === 'PULANG', telat = d.status === 'Terlambat';

@@ -243,11 +243,13 @@ Tautan untuk siswa: alamat situs Anda ditambah `/?app=siswa`, mis. `https://abse
 - **Interactive Flat Panel:** Layar Monitor → ikon pengaturan kanan bawah → **Scan pakai kamera**. Kamera hidup lagi otomatis saat halaman dimuat ulang.
 - **HP guru (cadangan):** masuk sebagai Guru Piket → Stasiun Scan → **Scan pakai kamera**.
 
-**Verifikasi wajah**
+**Absen dengan wajah (utama), kartu sebagai cadangan**
 1. Kumpulkan formulir persetujuan orang tua yang sudah ditandatangani.
 2. **Data Siswa → Ubah → Rekam wajah** (khusus Admin): isi nama orang tua dan tanggal izin, lalu ikuti arahan di layar.
-3. **Pengaturan → Verifikasi Wajah**: mulai dari **Uji coba** 1–2 minggu, periksa Log Aktivitas, baru pilih **Aktif**.
-4. Wajah ditolak padahal siswanya benar → guru piket memakai **Catat manual**.
-5. Izin dicabut → **Ubah → Hapus data wajah**. Menonaktifkan siswa juga menghapus data wajahnya.
+3. **Pengaturan → Absen Wajah**: mulai dari **Uji coba** (nama dikenali, absen belum dicatat, siswa tetap memakai kartu), lalu **Aktif** bila hasilnya baik.
+4. Wajah tidak dikenali setelah tiga percobaan → layar meminta siswa menunjukkan kartu. Kartu langsung diterima tanpa pemeriksaan wajah.
+5. Siswa kembar: rekam **keduanya**. Sistem akan meminta kartu bila tidak yakin.
+6. Izin dicabut → **Ubah → Hapus data wajah**. Menonaktifkan siswa juga menghapus data wajahnya.
 
+Di hari libur, wajah dan kartu hanya menampilkan hasil **TES** tanpa mencatat absen.
 Yang disimpan di sheet **Wajah** hanya deretan angka ciri wajah, nama pemberi izin, dan tanggalnya. Jangan membagikan spreadsheet database.
