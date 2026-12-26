@@ -222,3 +222,15 @@ Dengan cara ini URL `/exec` tetap sama, jadi `js/config.js` tidak perlu diubah. 
 - Jangan mengubah urutan atau nama kolom di sheet database. Menambah/mengubah isi baris boleh.
 - **Sesi login** tersimpan di browser masing-masing perangkat (localStorage situs github.io). Menutup tab tidak mengeluarkan pengguna; tekan **Keluar** di perangkat bersama.
 - **Repository GitHub bersifat publik**, tetapi hanya berisi tampilan (HTML/CSS/JS) dan alamat API. Tidak ada data siswa, password, atau kode backend di dalamnya. Data tetap di Google Sheets milik Anda dan hanya bisa diakses setelah login.
+
+---
+
+## Lampiran — Aplikasi HP "Izin Siswa Triguna" (PWA)
+
+Tautan untuk siswa: alamat situs Anda ditambah `/?app=siswa`, mis. `https://absendigital-three.vercel.app/?app=siswa`
+
+- **Android (Chrome):** buka tautan → ketuk **Pasang**. Bila tidak muncul: menu **⋮** → **Instal aplikasi** / **Tambahkan ke layar utama**.
+- **iPhone (Safari):** buka tautan → tombol **Bagikan** → **Tambah ke Layar Utama** → **Tambah**. Login sekali lagi di dalam aplikasi.
+- Tekan lama ikon di Android untuk pintasan **Ajukan Sakit** / **Ajukan Izin**.
+- Mengirim pengajuan tetap membutuhkan internet.
+- Mengganti ikon: timpa `icon-192.png` (192×192), `icon-512.png` (512×512), dan `icon-maskable-512.png` (512×512, isi penting di tengah), lalu push.

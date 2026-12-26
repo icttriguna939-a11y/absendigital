@@ -1,0 +1,22 @@
+{
+  "id": "./?app=siswa",
+  "name": "Izin Siswa Triguna",
+  "short_name": "Izin Siswa",
+  "description": "Pengajuan izin dan sakit siswa SMA Triguna 1956 Jakarta",
+  "lang": "id",
+  "start_url": "./?app=siswa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1D4ED8",
+  "theme_color": "#1D4ED8",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Ajukan Sakit", "url": "./?app=siswa&ajukan=Sakit", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ajukan Izin", "url": "./?app=siswa&ajukan=Izin", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -12,6 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <!-- Aplikasi HP "Izin Siswa Triguna" (PWA) -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="Izin Siswa">
 </head>
 <body>
 
@@ -505,9 +509,13 @@
           </div>
           <label class="field"><span>Alasan singkat</span><textarea id="ajAlasan" maxlength="300" rows="3" required placeholder="Contoh: Demam tinggi, istirahat sesuai anjuran dokter"></textarea><small class="muted right" id="ajHitung">0/300</small></label>
           <label class="upload-zone" id="ajZona">
-            <input type="file" id="ajFile" accept="image/*" capture="environment" hidden onchange="pilihSurat(this)">
+            <input type="file" id="ajFile" accept="image/*" hidden onchange="pilihSurat(this)">
             <div id="ajPreview"><div class="icon-tile blue lg"><span class="ms">photo_camera</span></div><b>Ambil foto / pilih file surat</b><small class="muted">Foto dikompres otomatis sebelum dikirim</small></div>
           </label>
+          <div class="row gap" id="ajPilihan">
+            <label class="btn btn-soft grow" style="cursor:pointer"><input type="file" id="ajKamera" accept="image/*" capture="environment" hidden onchange="pilihSurat(this)"><span class="ms">photo_camera</span> Ambil Foto</label>
+            <label class="btn btn-soft grow" for="ajFile" style="cursor:pointer"><span class="ms">photo_library</span> Dari Galeri</label>
+          </div>
           <button class="btn btn-primary block lg" type="submit" id="ajKirim"><span class="ms">send</span> Kirim Pengajuan</button>
         </form>
       </div>
@@ -534,5 +542,6 @@
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>
+<script src="js/pwa.js"></script>
 </body>
 </html>
