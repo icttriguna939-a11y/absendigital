@@ -18,6 +18,10 @@ css/style.css     tampilan (token desain Triguna: biru #1D4ED8, emas #F5B301)
 js/config.js      alamat API
 js/api.js         fetch ke Apps Script (POST text/plain)
 js/app.js         logika halaman
+js/kartu.js       kartu presensi digital siswa (QR + barcode)
+js/kamera.js      scan barcode lewat kamera
+js/wajah.js       verifikasi wajah (rekam & cocokkan)
+vendor/           zxing-wasm, face-api, qrcode-generator (lisensi MIT)
 js/pwa.js         aplikasi HP siswa (tombol pasang, pintasan, info offline)
 manifest.json     identitas aplikasi "Izin Siswa Triguna"
 sw.js             simpanan offline (selalu utamakan versi terbaru dari internet)

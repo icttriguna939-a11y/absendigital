@@ -202,7 +202,8 @@
                 <input id="scanInput" autocomplete="off" spellcheck="false" placeholder="Tempelkan kartu ke pemindai…">
                 <button class="btn btn-primary" type="submit">Proses <span class="ms">arrow_forward</span></button>
               </form>
-              <div class="row gap small muted mt">
+              <div class="row gap wrap small muted mt">
+                <button type="button" class="btn btn-soft sm" id="scKamera"><span class="ms">photo_camera</span> Scan pakai kamera</button>
                 <span><kbd>F2</kbd> Reset</span><span><kbd>F9</kbd> Catat manual</span>
                 <span class="grow"></span><span id="scSuaraInfo" class="link" onclick="toggleSuara()"><span class="ms">volume_up</span> Suara aktif</span>
               </div>
@@ -384,6 +385,7 @@
           <button data-tab="notif">Notifikasi</button>
           <button data-tab="identitas">Identitas &amp; Logo</button>
           <button data-tab="kiosk">Perangkat Monitor</button>
+          <button data-tab="wajah">Verifikasi Wajah</button>
         </div>
         <div id="pg-pengguna" class="pg-pane">
           <div class="card">
@@ -429,6 +431,18 @@
               <button class="btn btn-outline" onclick="kirimEmailUji()"><span class="ms">forward_to_inbox</span> Kirim email uji ke pemilik akun</button>
               <button class="btn btn-ghost" onclick="kirimNotifSekarang()"><span class="ms">send</span> Jalankan sekarang</button>
             </div>
+          </div>
+        </div>
+        <div id="pg-wajah" class="pg-pane" hidden>
+          <div class="card">
+            <h3>Verifikasi Wajah</h3>
+            <p class="muted small">Setelah kartu terbaca kamera, wajah dicocokkan dengan pemilik kartu. Hanya berlaku untuk siswa yang wajahnya sudah direkam (Data Siswa → Ubah → Rekam wajah).</p>
+            <div class="form-grid mt">
+              <label class="field"><span>Mode</span><select id="pgWajahMode"><option value="mati">Mati</option><option value="uji">Uji coba: absen tetap dicatat, hasil masuk log</option><option value="wajib">Aktif: tolak bila tidak cocok</option></select></label>
+              <label class="field"><span>Tingkat kecocokan</span><select id="pgWajahKetat"><option value="longgar">Longgar</option><option value="normal">Normal (disarankan)</option><option value="ketat">Ketat</option></select></label>
+            </div>
+            <div class="info-strip mt"><span class="ms">info</span><div class="grow"><b id="pgWajahJumlah">0</b> siswa sudah direkam. Siswa lain tetap absen dengan kartu seperti biasa. Bila wajah ditolak, guru piket memeriksa siswanya lalu memakai <b>Catat manual</b> di Stasiun Scan.</div></div>
+            <div class="row end mt-lg"><button class="btn btn-primary" onclick="simpanPengaturan()"><span class="ms">save</span> Simpan</button></div>
           </div>
         </div>
         <div id="pg-identitas" class="pg-pane" hidden>
@@ -484,6 +498,7 @@
   <main class="portal-main">
     <section id="ps-beranda" class="section active">
       <div id="psSandiAwal" class="alert alert-warn" hidden><span class="ms">key</span><div><b>Password Anda masih NIS.</b><div>Segera ganti agar akun tidak dipakai orang lain. <a class="link" onclick="bukaUbahSandi()">Ganti sekarang</a></div></div></div>
+      <button type="button" class="btn btn-primary block lg" onclick="bukaKartu()"><span class="ms">qr_code_2</span> Tampilkan Kartu Saya</button>
       <div class="card today-card" id="psHariIni"></div>
       <div class="chip-scroll" id="psStat"></div>
       <div class="card">
@@ -542,6 +557,10 @@
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/kartu.js"></script>
 <script src="js/pwa.js"></script>
+<script src="js/kamera.js"></script>
+<script src="js/wajah.js"></script>
 </body>
 </html>

@@ -477,6 +477,7 @@ function initScan() {
   call('apiScanInit', S.token).then((d) => {
     S.offset = d.serverMs - Date.now();
     S.scan.aturan = d.aturan;
+    Wajah.atur(d.wajah);
     $('scRentangMasuk').textContent = `(${d.aturan.jamMasukMulai}–${d.aturan.batasTepat})`;
     $('scRentangPulang').textContent = `(${d.aturan.jamPulangMulai}–${d.aturan.jamPulangSelesai})`;
     $('scLibur').hidden = d.hariSekolah;
@@ -537,7 +538,7 @@ function prosesScan(kode, perangkat, modeKhusus) {
   $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kode)}</b>…</p></div>`;
   S.scan.antrean = S.scan.antrean.then(() => {
     $('scHasil').innerHTML = `<div class="empty"><div class="spinner dark"></div><p>Memverifikasi <b class="mono">${esc(kode)}</b>…</p></div>`;
-    return call('apiScan', S.token, kode, mode, perangkat)
+    return (perangkat === 'Manual' ? Promise.resolve(null) : Wajah.untuk(kode)).then((wajah) => call('apiScan', S.token, kode, mode, perangkat, wajah))
       .then((d) => { bunyi(true); tampilHasilScan(d, null); if (d.statistik) renderStatScan(d.statistik); kabariMonitor({ hasil: d }); })
       .catch((err) => { bunyi(false); tampilHasilScan(null, err, kode); kabariMonitor({ gagal: { message: err.message, data: err.data || {} } }); });
   });
@@ -969,7 +970,7 @@ function renderSiswa() {
       <td><div class="person">${avatar(s.nama, s.foto)}<div><b>${esc(s.nama)}</b><small>NIS ${esc(s.nis)}</small></div></div></td>
       <td>${kelasPill(s.kelas)}</td>
       <td class="small">${esc(s.walas || '-')}<br><span class="muted">${esc(s.emailWalas || '')}</span></td>
-      <td><span class="code-chip">${esc(s.kode)}</span></td>
+      <td><span class="code-chip">${esc(s.kode)}</span>${s.wajah ? ' <span class="ms" title="Wajah sudah direkam" style="font-size:18px;color:var(--hadir);vertical-align:middle">face</span>' : ''}</td>
       <td>${pill(s.aktif ? 'Aktif' : 'Nonaktif')}</td>
       <td><div class="row-actions">
         <button class="icon-btn sm" title="Ubah" data-a="ubah" data-id="${esc(s.id)}"><span class="ms">edit</span></button>
@@ -1001,7 +1002,7 @@ function renderBulk() {
 }
 
 function aksiSiswa(s, aksi) {
-  const teks = { nonaktif: ['Nonaktifkan siswa?', `Kartu ${esc(s.nama)} tidak akan bisa dipakai scan dan siswa tidak bisa login.`], aktif: ['Aktifkan siswa?', `Kartu ${esc(s.nama)} bisa dipakai kembali.`],
+  const teks = { nonaktif: ['Nonaktifkan siswa?', `Kartu ${esc(s.nama)} tidak akan bisa dipakai scan dan siswa tidak bisa login.${s.wajah ? ' Data wajahnya juga dihapus.' : ''}`], aktif: ['Aktifkan siswa?', `Kartu ${esc(s.nama)} bisa dipakai kembali.`],
     resetSandi: ['Reset kata sandi?', `Kata sandi ${esc(s.nama)} dikembalikan ke NIS (${esc(s.nis)}).`],
     barcodeBaru: ['Buat ulang barcode?', `Kartu lama <b>${esc(s.kode)}</b> langsung tidak berlaku. Cetak kartu baru setelah ini.`] }[aksi];
   konfirmasi(teks[0], teks[1], 'Ya, lanjutkan', aksi === 'nonaktif' || aksi === 'barcodeBaru' ? 'danger' : '').then((ok) => {
@@ -1050,13 +1051,15 @@ function formSiswa(s) {
         <div class="row gap wrap mt"><div style="background:#fff;padding:8px;border-radius:10px;border:1px solid var(--border)"><svg id="fsBarcode"></svg></div>
           <div class="stack-sm"><span class="code-chip">${esc(s.kode)}</span>
             <button class="btn btn-outline sm" style="border-color:var(--accent)" id="fsBarcodeBaru"><span class="ms">autorenew</span> Buat ulang barcode</button>
-            <button class="btn btn-ghost sm" id="fsReset"><span class="ms">lock_reset</span> Reset sandi ke NIS</button></div></div></div>`}
+            <button class="btn btn-ghost sm" id="fsReset"><span class="ms">lock_reset</span> Reset sandi ke NIS</button></div></div></div>
+      <div class="card" style="box-shadow:none" id="fsWajah"></div>`}
     </div>
     <div class="modal-actions"><button class="btn btn-ghost" onclick="tutupModal()">Batal</button><button class="btn btn-primary" id="fsSimpan"><span class="ms">save</span> Simpan</button></div>`, true);
   if (!baru && window.JsBarcode) { try { JsBarcode('#fsBarcode', s.kode, { format: 'CODE128', height: 50, width: 1.8, fontSize: 13, margin: 0 }); } catch (e) { /* abaikan */ } }
   if (!baru) {
     $('fsBarcodeBaru').onclick = () => aksiSiswa(s, 'barcodeBaru');
     $('fsReset').onclick = () => aksiSiswa(s, 'resetSandi');
+    if (s.aktif) Wajah.kartuForm(s); else $('fsWajah').hidden = true;
   }
   let hapusFoto = false;
   const pakaiFile = (f) => {
@@ -1221,6 +1224,8 @@ function muatPengaturan() {
       };
     });
     $('pgNotifAktif').checked = p.notifAktif === 'ya';
+    $('pgWajahMode').value = p.wajahMode || 'mati'; $('pgWajahKetat').value = p.wajahKetat || 'normal';
+    $('pgWajahJumlah').textContent = p.wajahJumlah || 0;
     $('pgJamNotif').value = p.jamNotif;
     const nt = d.notifTerakhir;
     $('pgNotifInfo').innerHTML = `<span class="ms">history</span><div class="grow">${nt ? `Terakhir dijalankan <b>${esc(nt.waktu)}</b>: ${nt.jumlahEmail} email terkirim, ${nt.jumlahSiswa} siswa Alpa${nt.gagal ? `, ${nt.gagal} gagal` : ''}.` : 'Belum pernah dijalankan.'}</div>`;
@@ -1252,7 +1257,7 @@ function simpanPengaturan() {
     namaAplikasi: $('pgNamaAplikasi').value.trim() || 'Absen Digital', namaSekolah: $('pgNamaSekolah').value.trim() || 'SMA Triguna 1956 Jakarta',
     jamMasukMulai: $('pgJamMasukMulai').value, batasTepat: $('pgBatasTepat').value, jamPulangMulai: $('pgJamPulangMulai').value, jamPulangSelesai: $('pgJamPulangSelesai').value,
     hariSekolah: hari.join(','), notifAktif: $('pgNotifAktif').checked ? 'ya' : 'tidak', jamNotif: $('pgJamNotif').value,
-    mulaiPakai: $('pgMulai').value
+    mulaiPakai: $('pgMulai').value, wajahMode: $('pgWajahMode').value, wajahKetat: $('pgWajahKetat').value
   };
   call('apiSimpanPengaturan', S.token, obj).then(() => {
     toast('sukses', 'Pengaturan disimpan', 'Jadwal notifikasi diperbarui.');
@@ -1377,6 +1382,7 @@ function muatBeranda() {
   call('apiSiswaBeranda', S.token, $('psBulan').value).then((d) => {
     S.ps.data = d;
     const p = d.profil;
+    simpanKartu(p); // barcode layar penuh (js/kartu.js)
     $('psNama').textContent = p.nama;
     $('psInfo').textContent = `NIS ${p.nis} • ${p.kelas}${p.walas ? ' • Walas ' + p.walas : ''}`;
     $('psFoto').style.backgroundImage = '';

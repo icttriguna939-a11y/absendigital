@@ -80,7 +80,16 @@ async function call(action, ...args) {
  * Gunanya: bila orang lain salah menebak password berkali-kali, pemilik akun
  * tetap bisa masuk dari perangkat yang biasa ia pakai. Bukan pengganti password.
  * ============================================================ */
-const PERANGKAT_KEY = 'absen_perangkat';
+const PERANGKAT_KEY = 'absen_pengenal';
+
+// Perbaikan: versi sebelumnya menyimpan pengenal di 'absen_perangkat', yaitu tempat nama perangkat Stasiun Scan
+try {
+  const lama = localStorage.getItem('absen_perangkat');
+  if (lama && lama.charAt(0) === '{') {
+    if (!localStorage.getItem(PERANGKAT_KEY)) localStorage.setItem(PERANGKAT_KEY, lama);
+    localStorage.removeItem('absen_perangkat'); // nama perangkat kembali ke "Kiosk 01"
+  }
+} catch (e) { /* abaikan */ }
 
 function perangkatSemua_() {
   try { return JSON.parse(localStorage.getItem(PERANGKAT_KEY) || '{}') || {}; } catch (e) { return {}; }

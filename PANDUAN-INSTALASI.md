@@ -234,3 +234,20 @@ Tautan untuk siswa: alamat situs Anda ditambah `/?app=siswa`, mis. `https://abse
 - Tekan lama ikon di Android untuk pintasan **Ajukan Sakit** / **Ajukan Izin**.
 - Mengirim pengajuan tetap membutuhkan internet.
 - Mengganti ikon: timpa `icon-192.png` (192×192), `icon-512.png` (512×512), dan `icon-maskable-512.png` (512×512, isi penting di tengah), lalu push.
+
+---
+
+## Lampiran — Kartu digital, scan kamera & verifikasi wajah
+
+- **Siswa:** Portal Siswa → **Tampilkan Kartu Saya**. Tetap bisa dibuka dari halaman login walaupun sesi habis atau tidak ada sinyal. Menekan **Keluar** menghapusnya dari HP.
+- **Interactive Flat Panel:** Layar Monitor → ikon pengaturan kanan bawah → **Scan pakai kamera**. Kamera hidup lagi otomatis saat halaman dimuat ulang.
+- **HP guru (cadangan):** masuk sebagai Guru Piket → Stasiun Scan → **Scan pakai kamera**.
+
+**Verifikasi wajah**
+1. Kumpulkan formulir persetujuan orang tua yang sudah ditandatangani.
+2. **Data Siswa → Ubah → Rekam wajah** (khusus Admin): isi nama orang tua dan tanggal izin, lalu ikuti arahan di layar.
+3. **Pengaturan → Verifikasi Wajah**: mulai dari **Uji coba** 1–2 minggu, periksa Log Aktivitas, baru pilih **Aktif**.
+4. Wajah ditolak padahal siswanya benar → guru piket memakai **Catat manual**.
+5. Izin dicabut → **Ubah → Hapus data wajah**. Menonaktifkan siswa juga menghapus data wajahnya.
+
+Yang disimpan di sheet **Wajah** hanya deretan angka ciri wajah, nama pemberi izin, dan tanggalnya. Jangan membagikan spreadsheet database.

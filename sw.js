@@ -4,8 +4,9 @@
  * Jadi setelah git push, siswa langsung mendapat versi baru tanpa menghapus cache.
  * Data absensi (script.google.com) dan layar monitor TIDAK pernah disentuh.
  */
-const CACHE = 'izin-siswa-v1';
-const INTI = ['./', './css/style.css', './js/config.js', './js/api.js', './js/app.js', './js/pwa.js', './manifest.json', './icon-192.png'];
+const CACHE = 'izin-siswa-v3';
+const INTI = ['./', './css/style.css', './js/config.js', './js/api.js', './js/app.js', './vendor/qrcode.js', './js/kartu.js', './js/kamera.js', './js/wajah.js', './js/pwa.js', './manifest.json', './icon-192.png',
+  'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'];
 const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {

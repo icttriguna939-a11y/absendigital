@@ -108,6 +108,8 @@
   function terapkanInfo(d) {
     M.offset = d.serverMs - Date.now();
     M.aturan = d.aturan;
+    M.wajah = d.wajah;
+    if (window.Wajah) Wajah.atur(d.wajah);
     M.kiosk.nama = d.nama;
     $('monKiosk').textContent = d.nama.toUpperCase();
     $('monMenuKiosk').textContent = 'Perangkat: ' + d.nama;
@@ -203,7 +205,8 @@
     const mode = M.mode;
     M.antre = (M.antre || 0) + 1;
     tampilProses(kode);
-    M.antrean = M.antrean.then(() => call('apiKioskScan', M.kiosk.kunci, kode, mode)
+    M.antrean = M.antrean.then(() => (window.Wajah ? Wajah.untuk(kode, (t) => { $('monPromptText').textContent = t; }) : Promise.resolve(null)))
+      .then((wajah) => call('apiKioskScan', M.kiosk.kunci, kode, mode, wajah))
       .then((d) => { tampilOffline(false); bunyi(true); tampil(d, null); })
       .finally(() => { M.antre--; if (!M.antre) selesaiProses(); })
       .catch((err) => {
@@ -212,7 +215,7 @@
         if (putus) tampilOffline(true);
         bunyi(false);
         tampil(null, err);
-      }));
+      });
   }
 
   function tampilOffline(on) { $('monOffline').hidden = !on; }
