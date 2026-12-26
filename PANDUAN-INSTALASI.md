@@ -127,7 +127,7 @@ Tunggu 1–2 menit. Alamat aplikasi: **`https://USERNAME.github.io/absen-digital
 1. Buka situs GitHub Pages (`https://USERNAME.github.io/absen-digital-triguna/`) → masuk dengan username `admin` + password awal.
 2. Menu bawah kiri **Ubah Password** → ganti password awal.
 3. **Pengaturan → Identitas & Logo**: unggah logo Yayasan Triguna 1956 (PNG, latar transparan lebih bagus).
-4. **Pengaturan → Jam & Aturan**: periksa jam masuk, batas tepat waktu (bawaan 07:00), jam pulang, dan hari sekolah (bawaan Senin–Jumat). Tambahkan tanggal libur nasional/sekolah.
+4. **Pengaturan → Jam & Aturan**: periksa jam masuk, batas tepat waktu (bawaan 07:00), jam pulang, dan hari sekolah (bawaan Senin–Jumat). Isi **Mulai dipakai sejak** dengan tanggal resmi aplikasi dipakai, supaya hari sebelumnya tidak dihitung Alpa. Tambahkan tanggal libur nasional/sekolah; untuk libur panjang isi tanggal mulai dan tanggal selesai sekaligus.
 5. **Pengaturan → Notifikasi**: atur jam kirim email walas (bawaan 09:00). Klik **Kirim email uji ke pemilik akun** untuk mengecek tampilannya. Email uji dikirim ke akun Google pemilik skrip.
 6. **Pengaturan → Pengguna**: tambah akun Guru Piket atau Admin lain dengan **username** (mis. `sriwahyuni`). Password acak muncul **sekali**. Salin dan berikan ke guru yang bersangkutan. Jika lupa, klik ikon reset password.
 

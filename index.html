@@ -396,15 +396,16 @@
               <label class="field"><span>Batas tepat waktu</span><input type="time" id="pgBatasTepat"><small class="muted">Scan setelah jam ini = Terlambat</small></label>
               <label class="field"><span>Scan pulang mulai</span><input type="time" id="pgJamPulangMulai"><small class="muted">Mode otomatis berganti ke PULANG</small></label>
               <label class="field"><span>Scan pulang selesai</span><input type="time" id="pgJamPulangSelesai"></label>
+              <label class="field"><span>Mulai dipakai sejak</span><input type="date" id="pgMulai"><small class="muted" id="pgMulaiInfo">Kosong = otomatis dari scan pertama</small></label>
             </div>
             <h3 class="mt-lg">Hari Sekolah</h3>
             <div class="chips-sm mt" id="pgHari"></div>
             <div class="row end mt-lg"><button class="btn btn-primary" onclick="simpanPengaturan()"><span class="ms">save</span> Simpan Pengaturan</button></div>
           </div>
           <div class="card">
-            <div class="card-head"><div><h3>Hari Libur</h3><p class="muted small">Tidak ada scan dan tidak ada status Alpa pada tanggal ini</p></div></div>
+            <div class="card-head"><div><h3>Hari Libur</h3><p class="muted small">Tidak ada scan dan tidak ada status Alpa pada tanggal ini. Untuk libur panjang, isi juga tanggal selesai.</p></div></div>
             <form class="row gap wrap" onsubmit="return tambahLibur(event)">
-              <input type="date" id="pgLiburTgl" required><input id="pgLiburKet" placeholder="Keterangan, mis. Maulid Nabi" class="grow" required>
+              <input type="date" id="pgLiburTgl" title="Tanggal mulai libur" aria-label="Tanggal mulai libur" required><span class="muted small">s/d</span><input type="date" id="pgLiburSampai" title="Tanggal selesai (kosongkan bila hanya 1 hari)" aria-label="Tanggal selesai libur"><input id="pgLiburKet" placeholder="Keterangan, mis. Maulid Nabi" class="grow" required>
               <button class="btn btn-outline" type="submit"><span class="ms">add</span> Tambah</button>
             </form>
             <div id="pgLibur" class="mt"></div>

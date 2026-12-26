@@ -150,7 +150,7 @@
     const btn = $('akKirim');
     btn.disabled = true;
     btn.textContent = 'Mengaktifkan…';
-    call('apiKioskAktivasi', $('akUser').value, $('akSandi').value, $('akNama').value)
+    call('apiKioskAktivasi', $('akUser').value, $('akSandi').value, $('akNama').value, perangkatAmbil($('akUser').value))
       .then((k) => {
         ls.set(KUNCI_KEY, JSON.stringify({ kunci: k.kunci, nama: k.nama }));
         $('akSandi').value = '';

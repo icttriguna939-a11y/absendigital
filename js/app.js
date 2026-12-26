@@ -267,8 +267,9 @@ function login(e) {
   const b = e.target.querySelector('button[type=submit]');
   tutupAlertLogin();
   sibuk(b, true, 'Masuk…');
-  call('apiLogin', $('loginUser').value, $('loginSandi').value)
-    .then((s) => { $('loginSandi').value = ''; masuk(s); })
+  const user = $('loginUser').value;
+  call('apiLogin', user, $('loginSandi').value, perangkatAmbil(user))
+    .then((s) => { perangkatSimpan(user, s.perangkat); delete s.perangkat; $('loginSandi').value = ''; masuk(s); })
     .catch((err) => tampilAlertLogin(err.message)).finally(() => sibuk(b, false));
   return false;
 }
@@ -1205,10 +1206,20 @@ function muatPengaturan() {
     const urut = [1, 2, 3, 4, 5, 6, 0];
     $('pgHari').innerHTML = urut.map((h) => `<button data-h="${h}" class="${S.pg.hari.includes(String(h)) ? 'active' : ''}">${HARI[h]}</button>`).join('');
     $$('#pgHari button').forEach((b) => { b.onclick = () => b.classList.toggle('active'); });
-    $('pgLibur').innerHTML = d.libur.length ? `<div class="stack-sm">${d.libur.map((l) => `<div class="feed-item"><div class="icon-tile red"><span class="ms">event_busy</span></div>
-      <div class="grow"><b>${esc(tglPanjang(l.tanggal))}</b><small>${esc(l.ket)}</small></div><button class="icon-btn sm" data-t="${esc(l.tanggal)}"><span class="ms">delete</span></button></div>`).join('')}</div>`
+    $('pgMulai').value = p.mulaiPakai || '';
+    $('pgMulaiInfo').textContent = p.mulaiPakai ? 'Hari sebelum tanggal ini tidak dihitung Alpa'
+      : p.mulaiTerpakai ? 'Kosong = otomatis dari scan pertama: ' + tglPanjang(p.mulaiTerpakai) : 'Kosong = otomatis dari scan pertama';
+    const libur = kelompokLibur(d.libur);
+    $('pgLibur').innerHTML = libur.length ? `<div class="stack-sm">${libur.map((l) => `<div class="feed-item"><div class="icon-tile red"><span class="ms">event_busy</span></div>
+      <div class="grow"><b style="white-space:normal">${esc(tglPanjang(l.tanggal))}${l.sampai !== l.tanggal ? ' – ' + esc(tglPanjang(l.sampai)) : ''}</b><small>${esc(l.ket)}${l.jumlah > 1 ? ' • ' + l.jumlah + ' hari' : ''}</small></div><button class="icon-btn sm" title="Hapus" data-t="${esc(l.tanggal)}" data-s="${esc(l.sampai)}"><span class="ms">delete</span></button></div>`).join('')}</div>`
       : '<p class="muted small">Belum ada hari libur.</p>';
-    $$('#pgLibur button[data-t]').forEach((b) => { b.onclick = () => call('apiLiburSimpan', S.token, b.dataset.t, '', true).then(muatPengaturan).catch(gagal); });
+    $$('#pgLibur button[data-t]').forEach((b) => { 
+      b.onclick = () => {
+        const hapus = () => call('apiLiburSimpan', S.token, b.dataset.t, '', true, b.dataset.s).then(muatPengaturan).catch(gagal);
+        if (b.dataset.t === b.dataset.s) return hapus();
+        konfirmasi('Hapus rentang libur?', `${esc(tglPanjang(b.dataset.t))} – ${esc(tglPanjang(b.dataset.s))} akan kembali dihitung sebagai hari sekolah.`, 'Hapus', 'danger').then((ok) => { if (ok) hapus(); });
+      };
+    });
     $('pgNotifAktif').checked = p.notifAktif === 'ya';
     $('pgJamNotif').value = p.jamNotif;
     const nt = d.notifTerakhir;
@@ -1240,7 +1251,8 @@ function simpanPengaturan() {
   const obj = {
     namaAplikasi: $('pgNamaAplikasi').value.trim() || 'Absen Digital', namaSekolah: $('pgNamaSekolah').value.trim() || 'SMA Triguna 1956 Jakarta',
     jamMasukMulai: $('pgJamMasukMulai').value, batasTepat: $('pgBatasTepat').value, jamPulangMulai: $('pgJamPulangMulai').value, jamPulangSelesai: $('pgJamPulangSelesai').value,
-    hariSekolah: hari.join(','), notifAktif: $('pgNotifAktif').checked ? 'ya' : 'tidak', jamNotif: $('pgJamNotif').value
+    hariSekolah: hari.join(','), notifAktif: $('pgNotifAktif').checked ? 'ya' : 'tidak', jamNotif: $('pgJamNotif').value,
+    mulaiPakai: $('pgMulai').value
   };
   call('apiSimpanPengaturan', S.token, obj).then(() => {
     toast('sukses', 'Pengaturan disimpan', 'Jadwal notifikasi diperbarui.');
@@ -1251,9 +1263,29 @@ function simpanPengaturan() {
 
 function tambahLibur(e) {
   e.preventDefault();
-  call('apiLiburSimpan', S.token, $('pgLiburTgl').value, $('pgLiburKet').value.trim(), false)
-    .then(() => { $('pgLiburTgl').value = ''; $('pgLiburKet').value = ''; toast('sukses', 'Hari libur disimpan'); muatPengaturan(); }).catch(gagal);
+  const dari = $('pgLiburTgl').value, sampai = $('pgLiburSampai').value || dari;
+  if (sampai < dari) { toast('warn', 'Tanggal selesai tidak boleh sebelum tanggal mulai'); return false; }
+  const b = e.target.querySelector('button[type=submit]');
+  sibuk(b, true, 'Menyimpan…');
+  call('apiLiburSimpan', S.token, dari, $('pgLiburKet').value.trim(), false, sampai)
+    .then((r) => {
+      if (sampai !== dari && !(r && r.jumlah)) throw new Error('Baru tanggal pertama yang tersimpan karena Kode.gs di Apps Script masih versi lama. Perbarui Kode.gs, lalu buat deployment versi baru.');
+      $('pgLiburTgl').value = ''; $('pgLiburSampai').value = ''; $('pgLiburKet').value = '';
+      toast('sukses', 'Hari libur disimpan', r && r.jumlah > 1 ? r.jumlah + ' hari' : ''); muatPengaturan();
+    }).catch(gagal).finally(() => sibuk(b, false));
   return false;
+}
+
+/** Gabungkan tanggal libur berurutan dengan keterangan sama menjadi satu baris tampilan. */
+function kelompokLibur(daftar) {
+  const besok = (t) => new Date(Date.parse(t + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+  const out = [];
+  daftar.forEach((l) => {
+    const a = out[out.length - 1];
+    if (a && a.ket === l.ket && besok(a.sampai) === l.tanggal) { a.sampai = l.tanggal; a.jumlah++; }
+    else out.push({ tanggal: l.tanggal, sampai: l.tanggal, ket: l.ket, jumlah: 1 });
+  });
+  return out;
 }
 
 function formPengguna(u) {

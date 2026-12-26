@@ -76,6 +76,29 @@ async function call(action, ...args) {
 }
 
 /* ============================================================
+ * PENGENAL PERANGKAT — diberikan server setelah login berhasil.
+ * Gunanya: bila orang lain salah menebak password berkali-kali, pemilik akun
+ * tetap bisa masuk dari perangkat yang biasa ia pakai. Bukan pengganti password.
+ * ============================================================ */
+const PERANGKAT_KEY = 'absen_perangkat';
+
+function perangkatSemua_() {
+  try { return JSON.parse(localStorage.getItem(PERANGKAT_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function perangkatAmbil(username) {
+  return perangkatSemua_()[String(username).trim().toLowerCase()] || null;
+}
+function perangkatSimpan(username, d) {
+  if (!d) return;
+  const m = perangkatSemua_(), u = String(username).trim().toLowerCase();
+  delete m[u];
+  const kunci = Object.keys(m);
+  if (kunci.length >= 20) delete m[kunci[0]]; // simpan 20 akun terakhir saja
+  m[u] = d;
+  try { localStorage.setItem(PERANGKAT_KEY, JSON.stringify(m)); } catch (e) { /* abaikan */ }
+}
+
+/* ============================================================
  * IDENTITAS APLIKASI (nama, nama sekolah, logo) — dipakai index.html & monitor.html
  * Disimpan di browser agar layar loading & favicon langsung memakai logo sekolah
  * pada kunjungan berikutnya, sebelum server sempat menjawab.
